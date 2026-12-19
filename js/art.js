@@ -23,6 +23,8 @@ window.Art = (() => {
   <radialGradient id="g-glow"><stop offset="0" stop-color="#fff6b0"/><stop offset="1" stop-color="#ffe14d" stop-opacity="0"/></radialGradient></defs></svg>`;
 
   const at = (x, y, s, inner) => `<g transform="translate(${x} ${y}) scale(${s})">${inner}</g>`;
+  // A piece that moves: App.paint slides it from wherever the same key was last drawn.
+  const piece = (key, inner, more = '') => `<g data-k="${key}" ${more}>${inner}</g>`;
   const svg = (w, h, inner, label = '', cls = '') =>
     `<svg class="art ${cls}" viewBox="0 0 ${w} ${h}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${cls === 'crop' ? `<clipPath id="crop${++uid}"><rect width="${w}" height="${h}" rx="${w * .035}"/></clipPath><g clip-path="url(#crop${uid})">${inner}</g>` : inner}</svg>`;
   const shadow = (x, y, rx, ry = rx * .16) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#1b1440" opacity=".2"/>`;
@@ -88,10 +90,17 @@ window.Art = (() => {
   const boat = `<path d="M-92-22H92Q82 26 50 28H-50Q-82 26-92-22Z" fill="${g('wood')}" stroke="#5a2f0f" stroke-width="3"/><path d="M-84-5H84" stroke="#5a2f0f" stroke-opacity=".45" stroke-width="3"/><path d="M-84-15H74" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`;
   const friends = { fox, hen, corn };
 
-  const owl = `${shadow(0, 2, 46)}<path d="M-46-50Q-50-112-34-122L-16-108H16L34-122Q50-112 46-50Q42 0 0 0Q-42 0-46-50Z" fill="${g('owl')}"/><path d="M-26-30Q-26-62 0-62Q26-62 26-30Q24-4 0-4Q-24-4-26-30Z" fill="#f1e2ff"/>
+  // The owl: '' is curious (and blinks), 'yes' is delighted, 'oops' is puzzled.
+  const OWL_EYES = {
+    '': eye(-16, -81, 9) + eye(16, -81, 9) + `<g class="lids"><circle cx="-19" cy="-82" r="17" fill="#8a5cc4"/><circle cx="19" cy="-82" r="17" fill="#8a5cc4"/></g>`,
+    yes: `<path d="M-28-79Q-19-94-10-79M10-79Q19-94 28-79" stroke="#241536" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+    oops: eye(-13, -87, 8) + eye(25, -87, 8) + `<path d="M-34-104-8-108M8-114 33-104" stroke="#3a1c66" stroke-width="6" stroke-linecap="round"/>`
+  };
+  const owlFeels = mood => `${shadow(0, 2, 46)}<path d="M-46-50Q-50-112-34-122L-16-108H16L34-122Q50-112 46-50Q42 0 0 0Q-42 0-46-50Z" fill="${g('owl')}"/><path d="M-26-30Q-26-62 0-62Q26-62 26-30Q24-4 0-4Q-24-4-26-30Z" fill="#f1e2ff"/>
     <path d="M-12-42Q-7-34-2-42M2-42Q7-34 12-42M-7-28Q0-20 7-28" stroke="#a884cf" stroke-width="3" fill="none"/>
-    <circle cx="-19" cy="-82" r="19" fill="#fff" stroke="#ffc928" stroke-width="5"/><circle cx="19" cy="-82" r="19" fill="#fff" stroke="#ffc928" stroke-width="5"/>${eye(-16, -81, 9)}${eye(16, -81, 9)}
-    <path d="M-7-72H7L0-58Z" fill="${g('corn')}"/><path d="M-46-58Q-62-34-44-14Q-36-34-46-58ZM46-58Q62-34 44-14Q36-34 46-58Z" fill="#5b3395"/><path d="M-30-108Q-20-104-12-102" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>`;
+    <circle cx="-19" cy="-82" r="19" fill="#fff" stroke="#ffc928" stroke-width="5"/><circle cx="19" cy="-82" r="19" fill="#fff" stroke="#ffc928" stroke-width="5"/>${OWL_EYES[mood] || OWL_EYES['']}
+    <path d="M-7-72H7L0-58Z" fill="${g('corn')}"/><path d="${mood === 'yes' ? 'M-42-46Q-74-62-66-100Q-44-86-38-62ZM42-46Q74-62 66-100Q44-86 38-62Z' : 'M-46-58Q-62-34-44-14Q-36-34-46-58ZM46-58Q62-34 44-14Q36-34 46-58Z'}" fill="#5b3395"/><path d="M-30-108Q-20-104-12-102" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>`;
+  const owl = owlFeels('');
 
   // --- jugs. UNIT is the height of one litre; the bottom sits at y = 290.
   const UNIT = 46;
@@ -101,9 +110,9 @@ window.Art = (() => {
     const body = `M30 ${top - 16}V268Q30 290 52 290H148Q170 290 170 268V${top - 16}Z`;
     const marks = Array.from({ length: cap }, (_, i) => `<path d="M144 ${290 - (i + 1) * unit}H168" stroke="#35506b" stroke-width="3"/>${text(134, 297 - (i + 1) * unit, 20, i + 1, '#1f3850')}`).join('');
     return `${shadow(100, 292, 84, 9)}<path d="M168 ${top + 14}Q210 ${top + 14} 206 ${top + 60}T168 ${top + 106}" fill="none" stroke="#9dd0e8" stroke-width="13"/><path d="${body}" fill="#f1fbff"/>
-      <clipPath id="${id}"><path d="${body}"/></clipPath><g clip-path="url(#${id})"><g class="liquid" style="transform:translateY(${sink(cap, level, unit)}px)">
+      <clipPath id="${id}"><path d="${body}"/></clipPath><g clip-path="url(#${id})"><g class="liquid" style="transform:translateY(${sink(cap, level, unit)}px)"><g data-k="liquid${cap}" data-at="${sink(cap, level, unit)} 0">
       <rect x="28" y="${top}" width="144" height="${h + 6}" fill="${g('potion')}"/><ellipse cx="100" cy="${top}" rx="70" ry="7" fill="#ffc4ec"/>
-      <circle cx="62" cy="${top + 28}" r="5" fill="#fff" opacity=".5"/><circle cx="104" cy="${top + 18}" r="3.5" fill="#fff" opacity=".5"/><circle cx="84" cy="${top + 80}" r="6" fill="#fff" opacity=".35"/></g></g>
+      <circle cx="62" cy="${top + 28}" r="5" fill="#fff" opacity=".5"/><circle cx="104" cy="${top + 18}" r="3.5" fill="#fff" opacity=".5"/><circle cx="84" cy="${top + 80}" r="6" fill="#fff" opacity=".35"/></g></g></g>
       ${marks}<path d="${body}" fill="url(#g-glass)" opacity=".28"/><path d="${body}" fill="none" stroke="#7fb9d6" stroke-width="4"/><ellipse cx="100" cy="${top - 16}" rx="70" ry="8" fill="#fff" fill-opacity=".6" stroke="#7fb9d6" stroke-width="4"/>
       <rect x="40" y="${top + 4}" width="11" height="${h - 30}" rx="5.5" fill="url(#g-shine)"/>`;
   };
@@ -126,12 +135,14 @@ window.Art = (() => {
   const star = (on = true) => `<svg viewBox="-24 -24 48 48" class="star" aria-hidden="true"><path d="M0-21 6.2-7.4 21-5.8 10 4.4 13 19 0 11.8-13 19-10 4.4-21-5.8-6.2-7.4Z" fill="${on ? g('gold') : '#fff'}" fill-opacity="${on ? 1 : .35}" stroke="${on ? '#b56a05' : '#6b4d00'}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
   const tick = (x, y, good, s = 1) => at(x, y, s, `<circle r="18" fill="${good ? '#1d8a45' : '#d42323'}" stroke="#fff" stroke-width="3"/><path d="${good ? 'M-8 0-2 7 9-7' : 'M-7-7 7 7M7-7-7 7'}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
   // The river scene's backdrop, shared by every crossing puzzle.
-  const river = night => `<rect width="800" height="430" fill="${night ? '#1d2559' : g('sky')}"/><circle cx="690" cy="66" r="62" fill="url(#g-glow)"/><circle cx="690" cy="66" r="32" fill="${g('corn')}"/>
+  const river = night => `<rect width="800" height="430" fill="${night ? '#1d2559' : g('sky')}"/>${night
+    ? [[60, 40], [150, 130], [250, 50], [330, 120], [390, 28], [540, 120], [590, 44], [770, 140], [40, 170]].map(([x, y], i) => `<path class="twinkle" style="animation-delay:${i * -.7}s" d="M${x} ${y - 8}l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4Z" fill="#fff6c9"/>`).join('') + `<circle cx="690" cy="66" r="62" fill="url(#g-glow)" opacity=".35"/><path d="M706 32A36 36 0 1 0 724 84A30 30 0 1 1 706 32Z" fill="#fff6c9"/>`
+    : `<circle cx="690" cy="66" r="62" fill="url(#g-glow)"/><circle cx="690" cy="66" r="32" fill="${g('corn')}"/>`}
     <path d="M90 92Q92 62 124 66Q140 38 170 58Q204 54 202 92ZM420 66Q422 44 444 48Q458 26 480 42Q506 42 504 66Z" fill="#fff" opacity="${night ? .25 : .9}"/>
     <path d="M0 250Q140 160 300 236T600 220T800 236V330H0Z" fill="#a9dcae"/><path d="M0 270Q200 220 400 262T800 254V330H0Z" fill="#83c97f"/>
     <rect y="292" width="800" height="138" fill="${g('water')}"/><path d="M250 400q20-10 40 0t40 0M420 312q16-8 32 0t32 0M460 408q18-9 36 0t36 0" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" fill="none"/>
     <path d="M0 282H190Q226 286 224 320Q240 380 206 430H0Z" fill="${g('wood')}"/><path d="M0 276H190Q230 280 226 312Q190 330 150 352Q80 366 0 360Z" fill="${g('grass')}"/>
     <path d="M800 282H610Q574 286 576 320Q560 380 594 430H800Z" fill="${g('wood')}"/><path d="M800 276H610Q570 280 574 312Q610 330 650 352Q720 366 800 360Z" fill="${g('grass')}"/>
-    <g transform="translate(-16 0)"><path d="M712 276V216L752 172 792 216V276Z" fill="${g('red')}"/><path d="M698 226 752 164 806 226" stroke="#fff" stroke-width="9" fill="none" stroke-linejoin="round"/><rect x="738" y="234" width="28" height="42" fill="#6f1512"/></g>`;
-  return { river, g, at, svg, defs, shadow, text, sweet, jar, NAMES, friends, farmer, boat, owl, jug, sink, cauldron, coin, gem, chest, star, tick };
+    <g transform="translate(-16 0)"><path d="M712 276V216L752 172 792 216V276Z" fill="${g('red')}"/><path d="M698 226 752 164 806 226" stroke="#fff" stroke-width="9" fill="none" stroke-linejoin="round"/><rect x="738" y="234" width="28" height="42" fill="${night ? '#ffd95c' : '#6f1512'}"/></g>${night ? '<path d="M0 250Q140 160 300 236T600 220T800 236V430H0Z" fill="#141a4a" opacity=".42"/>' : ''}`;
+  return { river, piece, owlFeels, g, at, svg, defs, shadow, text, sweet, jar, NAMES, friends, farmer, boat, owl, jug, sink, cauldron, coin, gem, chest, star, tick };
 })();

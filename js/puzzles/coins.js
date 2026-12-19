@@ -34,7 +34,7 @@
   const group = (nums, x) => nums.map((n, i) => at(x + (i % 3) * 68, 60, .95, coin(n))).join('');
 
   App.add({
-    id: 'coins', group: 'measure', title: 'The heavy coin', accent: '#b85400', difficulty: 3, logic,
+    id: 'coins', kind: 'weigh', group: 'measure', title: 'The heavy coin', accent: '#b85400', difficulty: 3, logic,
     teaser: 'Find the odd coin with only two weighings.',
     question: 'How can you always find the one heavy coin out of nine, using the scales only twice?',
     picture: () => svg(W, H - 10, scene([1, 4, 7], [2, 5, 8], 1), 'Golden scales with coins in each pan', 'crop'),

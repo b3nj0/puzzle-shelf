@@ -16,16 +16,16 @@ window.Kinds = window.Kinds || {};
     const answer = solutions[0] || {};
     const board = (p, live) => `<div class="slots n${c.slots.length} ${c.tall ? 'tall' : ''}" style="--n:${c.slots.length}">${c.slots.map((s, i) => `<div class="slotcard">${c.slotPic ? pic(c.slotPic(i)) : ''}<span>${s}</span>${c.sets.map((set, k) => {
       const x = set.find(y => p[y.id] === i), tag = live ? 'button' : 'div';
-      return `<${tag} class="cellbox ${x ? 'full' : ''}" ${live ? `data-act="slot" data-v="${i}.${k}" aria-label="${s}: ${x ? x.name : 'empty'}"` : ''}>${x ? pic(x.pic) + `<span>${x.name}</span>` : '?'}</${tag}>`;
+      return `<${tag} class="cellbox ${x ? 'full' : ''}" ${live ? `data-act="slot" data-v="${i}.${k}" aria-label="${s}: ${x ? x.name : 'empty'}"` : ''}>${x ? pic(x.pic, '', x.id) + `<span>${x.name}</span>` : '?'}</${tag}>`;
     }).join('')}</div>`).join('')}</div>`;
     App.add({
-      ...c, logic: { solutions, play: () => [...Object.entries(answer).flatMap(([id, i]) => [['item', id], ['slot', `${i}.${setOf(id)}`]]), ['check']] },
+      kind: 'place', ...c, logic: { solutions, play: () => [...Object.entries(answer).flatMap(([id, i]) => [['item', id], ['slot', `${i}.${setOf(id)}`]]), ['check']] },
       picture: () => c.sets.length > 1 ? svg(330, 250, c.sets.map((s, r) => s.map((x, i) => at(55 + i * 110, 66 + r * 122, 1, x.pic)).join('')).join('')) : line(c.sets[0].map(x => x.pic)),
       rules: [{ pic: line(c.sets[0].slice(0, 3).map(x => x.pic)), text: c.goal }, { pic: svg(200, 120, tick(100, 60, true, 2.3)), text: 'Every clue is true. Use them all!' }],
       mount(el, api) {
         let p = {}, held = null, bad = -1, done = false;
         const render = () => App.paint(el, `${clueList(c.clues.map(q => q.text), bad)}
-          <div class="tray">${all.filter(x => p[x.id] === undefined).map(x => `<button class="pick" data-act="item" data-v="${x.id}" aria-pressed="${held === x.id}">${pic(x.pic)}${x.name}</button>`).join('')}</div>${board(p, !done)}
+          <div class="tray">${all.filter(x => p[x.id] === undefined).map(x => `<button class="pick" data-act="item" data-v="${x.id}" aria-pressed="${held === x.id}">${pic(x.pic, '', x.id)}${x.name}</button>`).join('')}</div>${board(p, !done)}
           ${done ? '' : `<div class="row"><button class="btn big" data-act="check" ${Object.keys(p).length < all.length ? 'disabled' : ''}>Check the clues</button></div>`}`);
         App.bind(el, (act, v) => {
           bad = -1;
@@ -58,12 +58,12 @@ window.Kinds = window.Kinds || {};
     const still = t => `<div class="three n${n}" style="grid-template-columns:repeat(${n === 4 ? 2 : n},minmax(0,1fr))">${c.who.map((w, i) => `<div class="cell">${t === undefined ? '' : svg(44, 40, tick(22, 20, truth(t)[i]), truth(t)[i] ? 'true' : 'fib', 'mark')}${face(i, i === t)}<p class="ask">${w.name}</p><p class="sign">${w.says}</p></div>`).join('')}</div>`;
     const many = k => k === 1 ? 'only 1 is true' : k ? `${k} are true` : 'none are true';
     App.add({
-      ...c, logic: { fits, truth, play: () => [['put', right], ...truth(right).map((b, i) => ['mark', i + (b ? 't' : 'f')]), ['check']] },
+      kind: 'truth', ...c, logic: { fits, truth, play: () => [['put', right], ...truth(right).map((b, i) => ['mark', i + (b ? 't' : 'f')]), ['check']] },
       picture: () => svg(n * (W + 14), H + 12, c.who.map((_, i) => at(i * (W + 14) + 7, 6, 1, c.w ? c.draw(i) : at(50, 54, .95, c.draw(i)))).join('')),
       mount(el, api) {
         let put = null, marks = c.who.map(() => null), out = [], done = false;
         const render = () => App.paint(el, `<div class="three n${n}" ${n === 4 ? 'style="--n:4"' : ''}>${c.who.map((w, i) => `<div class="cell">
-            <button class="chestbtn" data-act="put" data-v="${i}" aria-pressed="${put === i}" aria-label="${c.pretend(w.name)}${out.includes(i) ? ' (crossed off)' : ''}" ${done ? 'disabled' : ''}><span style="display:block;position:relative">${face(i, put === i)}${out.includes(i) ? `<span class="crossed">${svg(40, 40, tick(20, 20, false))}</span>` : ''}</span>${w.name}</button>
+            <button class="chestbtn" data-act="put" data-v="${i}" aria-pressed="${put === i}" aria-label="${c.pretend(w.name)}${out.includes(i) ? ' (crossed off)' : ''}" ${done ? 'disabled' : ''}><span style="display:block;position:relative">${face(i, put === i)}${out.includes(i) ? `<span class="crossed" data-k="out${i}">${svg(40, 40, tick(20, 20, false))}</span>` : ''}</span>${w.name}</button>
             <p class="sign">${w.says}</p>${put === null ? '' : `<div class="tf">${[true, false].map(b => `<button class="choice ${b ? '' : 'no'}" data-act="mark" data-v="${i}${b ? 't' : 'f'}" aria-pressed="${marks[i] === b}" aria-label="${w.name}: ${b ? 'true' : 'fib'}" ${done ? 'disabled' : ''}>${b ? '✓ True' : '✗ Fib'}</button>`).join('')}</div>`}</div>`).join('')}</div>
           ${put === null || done ? '' : `<div class="row"><button class="btn big" data-act="check" ${marks.includes(null) ? 'disabled' : ''}>Does it fit the rule?</button></div>`}`);
         App.bind(el, (act, v) => {
@@ -98,7 +98,7 @@ window.Kinds = window.Kinds || {};
     const show = d => `<div class="dials">${d.map(x => `<div class="dial"><output>${x || '?'}</output></div>`).join('')}</div>`;
     const safe = svg(300, 170, `<rect x="10" y="8" width="280" height="154" rx="22" fill="${Art.g('iron')}"/><rect x="24" y="22" width="252" height="126" rx="14" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>${Array.from({ length: n }, (_, i) => `<rect x="${150 + (i - n / 2) * 58 + 4}" y="48" width="50" height="62" rx="10" fill="${Art.g('gold')}"/>${Art.text(150 + (i - n / 2) * 58 + 29, 92, 38, '?')}`).join('')}<circle cx="150" cy="132" r="7" fill="#f9c22b"/>`);
     App.add({
-      ...c, logic: { solutions, play: () => [...answer.flatMap((d, i) => Array.from({ length: d - 1 }, () => ['up', i])), ['check']] },
+      kind: 'code', ...c, logic: { solutions, play: () => [...answer.flatMap((d, i) => Array.from({ length: d - 1 }, () => ['up', i])), ['check']] },
       picture: () => safe,
       rules: [{ pic: safe, text: `The code has ${n} numbers, from 1 to 6. No number is used twice.` }, { pic: svg(200, 120, tick(100, 60, true, 2.3)), text: '“Right place” means the number is in the code, in exactly that spot.' }, { pic: svg(200, 110, `<path d="M40 40H150M126 18 152 40 126 62M160 84H50M74 62 48 84 74 106" stroke="#e08a00" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`), text: '“Wrong place” means the number is in the code, but in a different spot.' }],
       mount(el, api) {

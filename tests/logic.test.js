@@ -53,4 +53,21 @@ for (const p of Object.values(P)) {
   const R = P.river.logic, next = s => [null, 'fox', 'hen', 'corn'].filter(l => !l || s[l] === s.farmer).map(l => R.row(s, l)).filter(t => !R.trouble(t)).map(t => [t, 1]);
   assert.equal(cheapest(R.start(), next, R.won), 7);
 }
+// The play order: easiest level first, every puzzle once, and never two of the same sort in a row.
+{
+  const list = Object.values(P).map(p => ({ kind: p.id, ...p })), seenOrders = new Set();
+  (0, eval)(fs.readFileSync(path.join(root, 'js/app.js'), 'utf8'));
+  for (let t = 0; t < 2000; t++) {
+    const o = window.App.mix(list);
+    seenOrders.add(o.map(p => p.id).join());
+    assert.equal(new Set(o).size, list.length);
+    o.forEach((p, i) => {
+      if (!i) return;
+      assert(o[i - 1].difficulty <= p.difficulty, 'levels out of order');
+      assert(o[i - 1].group !== p.group, `${o[i - 1].id} and ${p.id} are both ${p.group} puzzles, side by side`);
+      assert(o[i - 1].kind !== p.kind && o[i - 2]?.kind !== p.kind, `two ${p.kind} puzzles too close`);
+    });
+  }
+  assert(seenOrders.size > 1900, 'the order is hardly random');
+}
 console.log(Object.keys(P).length + ' puzzles are sound', seen);

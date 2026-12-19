@@ -45,14 +45,18 @@ Object.assign(Art, (() => {
   const sock = c => `<path d="M-14-42H16V4Q20 12 36 16Q42 38 22 38H0Q-16 34-14 8Z" fill="${g(c)}" stroke="#241536" stroke-opacity=".3"/><path d="M-16-42H18V-28H-16Z" fill="#fff"/><path d="M-14-16H16M-14-4H16" stroke="#fff" stroke-opacity=".6" stroke-width="5"/>`;
   const lamp = on => `${on ? '<circle r="50" fill="url(#g-glow)"/>' : ''}<path d="M-14-32H14V-42H-14Z" fill="${g('iron')}"/><rect x="-28" y="-32" width="56" height="62" rx="20" fill="${on ? g('corn') : '#69708a'}" stroke="#242838" stroke-width="4"/><path d="M-10-28V28M10-28V28" stroke="#242838" stroke-opacity=".45" stroke-width="3"/><rect x="-20" y="30" width="40" height="9" rx="3" fill="${g('iron')}"/>${on ? `<path d="M0-12Q14 6 0 18Q-14 6 0-12Z" fill="#fff"/>` : ''}<path d="M-20-16V8" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>`;
   const door = (n, open) => `<path d="M-40 48V-10Q-40-48 0-48Q40-48 40-10V48Z" fill="${g('iron')}"/>` + (open ? `<path d="M-31 48V-8Q-31-38 0-38Q31-38 31-8V48Z" fill="#ffe98c"/>${at(0, 14, .62, critters.frog)}<path d="M-14-6-8-16 0-8 8-16 14-6Z" fill="${g('gold')}" stroke="#a86a05"/>` : `<path d="M-31 48V-8Q-31-38 0-38Q31-38 31-8V48Z" fill="${g('wood')}"/><path d="M-10-34V48M10-34V48" stroke="#5a2f0f" stroke-width="2"/><circle cx="22" cy="14" r="4.5" fill="${g('gold')}"/>${text(0, 8, 34, n, '#fff')}`);
-  const scaleItems = (items, x, y) => {
+  const scaleItems = (items, x, y, key) => {
     const n = items.length, per = n > 5 ? Math.ceil(n / 2) : n, s = Math.min(.62, 1.7 / per);
-    return items.map((it, i) => { const row = i / per | 0, inRow = Math.min(per, n - row * per); return at(x + (i % per - (inRow - 1) / 2) * 92 * s, y - 42 * s - row * 84 * s, s, it); }).join('');
+    return items.map((it, i) => { const row = i / per | 0, inRow = Math.min(per, n - row * per), one = at(x + (i % per - (inRow - 1) / 2) * 92 * s, y - 42 * s - row * 84 * s, s, it); return key ? Art.piece(key + i, one) : one; }).join('');
   };
-  // A balance: two lists of drawings and which way it tips.
-  const balance = (l, r, tilt = 0) => { const d = tilt * 16, pan = (x, y) => `<path d="M${x} ${y - 100}L${x - 78} ${y}M${x} ${y - 100}L${x + 78} ${y}" stroke="#8a6a1e" stroke-width="3"/><path d="M${x - 92} ${y}H${x + 92}Q${x + 80} ${y + 22} ${x + 40} ${y + 22}H${x - 40}Q${x - 80} ${y + 22} ${x - 92} ${y}Z" fill="${g('gold')}" stroke="#a86a05"/>`;
-    return `<path d="M192 50H208L214 222H186Z" fill="${g('gold')}" stroke="#a86a05"/><path d="M140 238Q146 216 200 216Q254 216 260 238Z" fill="${g('gold')}" stroke="#a86a05"/><path d="M100 ${52 - d}L300 ${52 + d}" stroke="#a86a05" stroke-width="14" stroke-linecap="round"/><path d="M100 ${51 - d}L300 ${51 + d}" stroke="#f9c22b" stroke-width="10" stroke-linecap="round"/>${pan(100, 158 - d)}${pan(300, 158 + d)}<circle cx="200" cy="52" r="12" fill="${g('red')}"/>${scaleItems(l, 100, 158 - d)}${scaleItems(r, 300, 158 + d)}`; };
-  const pic = (inner, label) => svg(100, 100, at(50, 52, 1, inner), label);
+  // A balance: two lists of drawings and which way it tips. With live, App.paint swings it when the tilt changes.
+  const balance = (l, r, tilt = 0, live) => {
+    const d = tilt * 16, part = (key, at, inner) => live ? Art.piece(key, inner, `data-at="${at}"`) : inner;
+    const pan = x => `<path d="M${x} 58L${x - 78} 158M${x} 58L${x + 78} 158" stroke="#8a6a1e" stroke-width="3"/><path d="M${x - 92} 158H${x + 92}Q${x + 80} 180 ${x + 40} 180H${x - 40}Q${x - 80} 180 ${x - 92} 158Z" fill="${g('gold')}" stroke="#a86a05"/>`;
+    const side = (key, x, dy, items) => `<g transform="translate(0 ${dy})">${part(key, dy + ' 0', pan(x) + scaleItems(items, x, 158, live && key))}</g>`;
+    return `<path d="M192 50H208L214 222H186Z" fill="${g('gold')}" stroke="#a86a05"/><path d="M140 238Q146 216 200 216Q254 216 260 238Z" fill="${g('gold')}" stroke="#a86a05"/><g transform="rotate(${tilt * 9.1} 200 52)">${part('beam', '0 ' + tilt * 9.1, '<path d="M100 52H300" stroke="#a86a05" stroke-width="14" stroke-linecap="round"/><path d="M100 51H300" stroke="#f9c22b" stroke-width="10" stroke-linecap="round"/>')}</g>${side('left', 100, -d, l)}${side('right', 300, d, r)}<circle cx="200" cy="52" r="12" fill="${g('red')}"/>`;
+  };
+  const pic = (inner, label, key) => svg(100, 100, at(50, 52, 1, inner), label).replace('<svg ', key ? `<svg data-k="${key}" ` : '<svg ');
   const line = (items, w = 110, h = 130, label = '') => svg(items.length * w, h, items.map((x, i) => at(w * (i + .5), h / 2 + 4, 1, x)).join(''), label);
   return { critters, kid, monster, fruit, ice, house, cake, sock, lamp, door, balance, pic, line, eye };
 })());

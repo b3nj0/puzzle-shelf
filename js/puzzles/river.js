@@ -11,15 +11,15 @@
   const place = (k, s, load) => load === k ? [boatX(s.farmer) + 42, 338] : [(s[k] ? 618 : 42) + WHO.indexOf(k) * 70, 318 + (k === 'hen' ? 22 : 0)];
   const move = ([x, y]) => `style="transform:translate(${x}px,${y}px)"`;
   const scene = (s, load, o = {}) => `${Art.river()}
-    <g ${o.live ? 'id="boat"' : ''} class="glide" ${move([boatX(s.farmer), 358])}>${at(-38, -18, .95, farmer)}</g>
-    ${WHO.map(k => `<g ${o.live ? `id="r-${k}"` : ''} class="glide" ${o.live ? `data-act="tap" data-v="${k}" role="button" tabindex="0" aria-label="${k}"` : ''} ${move(place(k, s, load))}><rect x="-36" y="-112" width="72" height="118" fill="transparent"/>${k === load ? '' : `<g class="foot">${shadow(0, 0, 26)}</g>`}${at(0, 0, .92, friends[k])}</g>`).join('')}
-    <g ${o.live ? 'id="hull"' : ''} class="glide" ${move([boatX(s.farmer), 358])} pointer-events="none">${boat}</g>${o.extra || ''}`;
+    <g ${o.live ? 'id="boat"' : ''} class="glide" ${move([boatX(s.farmer), 358])}>${Art.piece('farmer', at(-38, -18, .95, farmer))}</g>
+    ${WHO.map(k => `<g ${o.live ? `id="r-${k}"` : ''} class="glide" ${o.live ? `data-act="tap" data-v="${k}" role="button" tabindex="0" aria-label="${k}"` : ''} ${move(place(k, s, load))}><rect x="-36" y="-112" width="72" height="118" fill="transparent"/>${k === load ? '' : `<g class="foot">${shadow(0, 0, 26)}</g>`}${Art.piece(k, at(0, 0, .92, friends[k]))}</g>`).join('')}
+    <g ${o.live ? 'id="hull"' : ''} class="glide" ${move([boatX(s.farmer), 358])} pointer-events="none">${Art.piece('hull', boat)}</g>${o.extra || ''}`;
   const still = (s, load, dir) => svg(800, 430, scene(s, load, { extra: dir ? `<path d="${dir > 0 ? 'M330 130H450M420 96 462 130 420 164' : 'M470 130H350M380 96 338 130 380 164'}" stroke="#1466e0" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : '' }), '', 'crop');
   const st = (farmer, fox, hen, corn) => ({ farmer, fox, hen, corn });
   const pair = (a, b, bad) => svg(230, 120, at(58, 112, .95, friends[a]) + at(172, 112, .95, friends[b]) + tick(115, 60, !bad, 1.1));
 
   App.add({
-    id: 'river', group: 'move', title: 'Fox, hen and corn', accent: '#0f76b5', difficulty: 2, logic,
+    id: 'river', kind: 'cross', group: 'move', title: 'Fox, hen and corn', accent: '#0f76b5', difficulty: 2, logic,
     teaser: 'Get everyone over the river with nobody eaten.',
     question: 'In what order can the farmer carry everything across so that nothing gets eaten?',
     picture: () => svg(800, 430, scene(logic.start()), 'A farmer in a boat, with a fox, a hen and some corn on the river bank', 'crop'),

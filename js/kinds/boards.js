@@ -18,7 +18,7 @@
     keep.push({ text: keep.length < steps.length ? `Keep going in the same way. Every time you fill one ${c.space}, another gets easier. Here’s the finished one!` : 'And that’s the finished one!', pic: c.draw(s) });
     const clashes = s => s.map((v, i) => v && c.partners[i].some(j => s[j] === v));
     App.add({
-      ...c, logic: { play: () => order.flatMap(i => [['item', answer[i]], ['cell', i]]), verify(a) {
+      kind: 'fill', ...c, logic: { play: () => order.flatMap(i => [['item', answer[i]], ['cell', i]]), verify(a) {
         a(!answer.includes(0) && !clashes(answer).includes(true), c.id + ': answer is wrong');
         const count = (s, i = s.indexOf(0)) => i < 0 ? 1 : opts(s, i).reduce((t, v) => t + count(s.map((x, k) => k === i ? v : x)), 0); a.equal(count([...c.given]), 1, c.id + ': should have one answer'); } },
       picture: () => c.draw(c.given),
@@ -44,11 +44,11 @@
   };
   // A 4 x 4 picture sudoku.
   Kinds.sudoku = c => Kinds.fill({
-    ...c, given: [...c.grid].map(Number), space: 'square', because: 'those are already in its row, column or box.', clash: 'Oops! There’s already one of those in the same row, column or box.', won: 'Every row, column and box is perfect!',
+    kind: 'sudoku', ...c, given: [...c.grid].map(Number), space: 'square', because: 'those are already in its row, column or box.', clash: 'Oops! There’s already one of those in the same row, column or box.', won: 'Every row, column and box is perfect!',
     partners: Array.from({ length: 16 }, (_, i) => Array.from({ length: 16 }, (_, j) => j).filter(j => j !== i && ((i >> 2) === (j >> 2) || i % 4 === j % 4 || ((i >> 3) === (j >> 3) && (i % 4 >> 1) === (j % 4 >> 1))))),
     draw: (s, o = {}) => 'live' in o ? `<div class="scene mid">${svg(416, 416, grid4(s, c, o))}</div>` : svg(416, 416, grid4(s, c, o))
   });
-  const grid4 = (s, c, o = {}) => `<rect width="416" height="416" rx="24" fill="#2a1a4a"/>${s.map((v, i) => { const x = 8 + i % 4 * 99 + (i % 4 > 1 ? 4 : 0), y = 8 + (i >> 2) * 99 + (i > 7 ? 4 : 0); return `<g transform="translate(${x} ${y})" ${o.live ? `data-act="cell" data-v="${i}" role="button" tabindex="0" aria-label="Row ${(i >> 2) + 1}, column ${i % 4 + 1}: ${v ? c.items[v - 1].name : 'empty'}"` : ''}><rect width="96" height="96" rx="10" fill="${o.now === i ? '#ffe14d' : o.clash?.[i] ? '#ffb9b0' : c.grid[i] > 0 ? '#e4dff3' : '#fff'}"/>${v ? at(48, 50, .8, c.items[v - 1].pic) : ''}</g>`; }).join('')}`;
+  const grid4 = (s, c, o = {}) => `<rect width="416" height="416" rx="24" fill="#2a1a4a"/>${s.map((v, i) => { const x = 8 + i % 4 * 99 + (i % 4 > 1 ? 4 : 0), y = 8 + (i >> 2) * 99 + (i > 7 ? 4 : 0); return `<g transform="translate(${x} ${y})" ${o.live ? `data-act="cell" data-v="${i}" role="button" tabindex="0" aria-label="Row ${(i >> 2) + 1}, column ${i % 4 + 1}: ${v ? c.items[v - 1].name : 'empty'}"` : ''}><rect width="96" height="96" rx="10" fill="${o.now === i ? '#ffe14d' : o.clash?.[i] ? '#ffb9b0' : c.grid[i] > 0 ? '#e4dff3' : '#fff'}"/>${v ? Art.piece(`${i}:${v}`, at(48, 50, .8, c.items[v - 1].pic)) : ''}</g>`; }).join('')}`;
 
   // --- patchwork: map is rows of letters; touching patches must differ.
   Kinds.quilt = c => {
@@ -59,11 +59,11 @@
     const draw = (s, o = {}) => {
       const art = svg(W * S + 16, H * S + 16, `<rect width="${W * S + 16}" height="${H * S + 16}" rx="26" fill="#2a1a4a"/><g transform="translate(8 8)">${names.map((a, i) => {
         const fill = s[i] ? g(c.items[s[i] - 1].fill) : '#fff';
-        return `<g ${o.live ? `data-act="cell" data-v="${i}" role="button" tabindex="0" aria-label="Patch ${i + 1}: ${s[i] ? c.items[s[i] - 1].name : 'empty'}"` : ''}>${shape[i].map(([x, y]) => `<rect x="${x * S}" y="${y * S}" width="${S + .5}" height="${S + .5}" fill="${o.clash?.[i] ? '#ffb9b0' : '#fff'}"/>${s[i] ? `<rect x="${x * S}" y="${y * S}" width="${S + .5}" height="${S + .5}" fill="${fill}" opacity="${o.clash?.[i] ? .5 : 1}"/>${at(x * S + 40, y * S + 40, .34, c.items[s[i] - 1].mark)}` : ''}`).join('')}${shape[i].map(([x, y]) => [[x, y - 1, 'h80'], [x - 1, y, 'v80'], [x + 1, y, 'v80', 80, 0], [x, y + 1, 'h80', 0, 80]].map(([u, v, d, dx = 0, dy = 0]) => cell(u, v) === a ? '' : `<path d="M${x * S + dx} ${y * S + dy}${d}" stroke="${o.now === i ? '#ffc928' : '#2a1a4a'}" stroke-width="${o.now === i ? 16 : 7}" stroke-linecap="round"/>`).join('')).join('')}</g>`;
+        return `<g ${o.live ? `data-act="cell" data-v="${i}" role="button" tabindex="0" aria-label="Patch ${i + 1}: ${s[i] ? c.items[s[i] - 1].name : 'empty'}"` : ''}><g data-k="${s[i] ? `${i}:${s[i]}` : 'bare' + i}">${shape[i].map(([x, y]) => `<rect x="${x * S}" y="${y * S}" width="${S + .5}" height="${S + .5}" fill="${o.clash?.[i] ? '#ffb9b0' : '#fff'}"/>${s[i] ? `<rect x="${x * S}" y="${y * S}" width="${S + .5}" height="${S + .5}" fill="${fill}" opacity="${o.clash?.[i] ? .5 : 1}"/>${at(x * S + 40, y * S + 40, .34, c.items[s[i] - 1].mark)}` : ''}`).join('')}</g>${shape[i].map(([x, y]) => [[x, y - 1, 'h80'], [x - 1, y, 'v80'], [x + 1, y, 'v80', 80, 0], [x, y + 1, 'h80', 0, 80]].map(([u, v, d, dx = 0, dy = 0]) => cell(u, v) === a ? '' : `<path d="M${x * S + dx} ${y * S + dy}${d}" stroke="${o.now === i ? '#ffc928' : '#2a1a4a'}" stroke-width="${o.now === i ? 16 : 7}" stroke-linecap="round"/>`).join('')).join('')}</g>`;
       }).join('')}</g>`);
       return 'live' in o ? `<div class="scene mid">${art}</div>` : art;
     };
-    Kinds.fill({ ...c, draw, given: names.map(a => c.start[a] || 0), partners: touch.map(t => [...t]), space: 'patch', because: 'it touches those colours.', clash: 'Oops! That patch touches another one the same colour.', won: 'What a beautiful quilt! No matching patches touch.' });
+    Kinds.fill({ kind: 'quilt', ...c, draw, given: names.map(a => c.start[a] || 0), partners: touch.map(t => [...t]), space: 'patch', because: 'it touches those colours.', clash: 'Oops! That patch touches another one the same colour.', won: 'What a beautiful quilt! No matching patches touch.' });
   };
 
   // --- put numbers in circles. nodes: [x, y]; lines: groups to add up; fits(values) if the rule isn't about sums.
@@ -71,16 +71,16 @@
     const n = c.nodes.length, sum = (v, l) => l.reduce((t, i) => t + (v[i] || 0), 0);
     const good = v => !v.includes(0) && (c.fits ? c.fits(v) : c.lines.every(l => sum(v, l) === (c.total || sum(v, c.lines[0]))));
     const draw = (v, o = {}) => svg(c.w, c.h, `<rect width="${c.w}" height="${c.h}" rx="22" fill="#fff"/>${(c.links || c.lines.map(l => [l[0], l[l.length - 1]])).map(([a, b]) => `<path d="M${c.nodes[a]}L${c.nodes[b]}" stroke="#b9aede" stroke-width="9"/>`).join('')}
-      ${c.nodes.map(([x, y], i) => `<g transform="translate(${x} ${y})" ${o.live ? `data-act="node" data-v="${i}" role="button" tabindex="0" aria-label="Circle ${i + 1}: ${v[i] || 'empty'}"` : ''}><circle cy="4" r="38" fill="#1b1440" opacity=".2"/><circle r="38" fill="${v[i] ? g(o.bad?.includes(i) ? 'red' : c.given?.[i] ? 'iron' : 'gold') : '#f4f1fb'}" stroke="${v[i] ? '#8a5a06' : '#8f83b3'}" stroke-width="3" ${v[i] ? '' : 'stroke-dasharray="8 7"'}/>${v[i] ? `<ellipse cx="-8" cy="-22" rx="17" ry="7" fill="#fff" opacity=".6"/>${text(0, 14, 40, v[i], o.bad?.includes(i) || c.given?.[i] ? '#fff' : '#3b2200')}` : ''}</g>`).join('')}`);
+      ${c.nodes.map(([x, y], i) => `<g transform="translate(${x} ${y})" ${o.live ? `data-act="node" data-v="${i}" role="button" tabindex="0" aria-label="Circle ${i + 1}: ${v[i] || 'empty'}"` : ''}><circle cy="4" r="38" fill="#1b1440" opacity=".2"/><g ${v[i] ? `data-k="n${v[i]}"` : ''}><circle r="38" fill="${v[i] ? g(o.bad?.includes(i) ? 'red' : c.given?.[i] ? 'iron' : 'gold') : '#f4f1fb'}" stroke="${v[i] ? '#8a5a06' : '#8f83b3'}" stroke-width="3" ${v[i] ? '' : 'stroke-dasharray="8 7"'}/>${v[i] ? `<ellipse cx="-8" cy="-22" rx="17" ry="7" fill="#fff" opacity=".6"/>${text(0, 14, 40, v[i], o.bad?.includes(i) || c.given?.[i] ? '#fff' : '#3b2200')}` : ''}</g></g>`).join('')}`);
     const start = Array.from({ length: n }, (_, i) => c.given?.[i] || 0);
     App.add({
-      ...c, logic: { play: () => c.solution.flatMap((v, i) => c.given?.[i] ? [] : [['num', v], ['node', i]]), verify: a => { a(good(c.solution), c.id + ': answer is wrong'); a.deepEqual([...c.solution].sort((x, y) => x - y), c.solution.map((_, i) => i + 1)); } },
+      kind: 'circles', ...c, logic: { play: () => c.solution.flatMap((v, i) => c.given?.[i] ? [] : [['num', v], ['node', i]]), verify: a => { a(good(c.solution), c.id + ': answer is wrong'); a.deepEqual([...c.solution].sort((x, y) => x - y), c.solution.map((_, i) => i + 1)); } },
       picture: () => draw(c.peek || start),
       mount(el, api) {
         let v = [...start], held = null, done = false;
         const bad = () => c.bad ? c.bad(v) : [];
         const render = () => App.paint(el, `<div class="scene mid">${draw(v, { live: !done, bad: bad() })}</div>${c.lines ? `<ul class="sums">${c.lines.map(l => `<li class="${c.total && l.every(i => v[i]) && sum(v, l) === c.total ? 'ok' : ''}">${l.map(i => v[i] || '?').join(' + ')} = ${l.every(i => v[i]) ? sum(v, l) : '…'}</li>`).join('')}</ul>` : ''}
-          <div class="tray" style="min-height:64px">${c.solution.map((_, i) => i + 1).filter(k => !v.includes(k)).map(k => `<button class="pick numtok" data-act="num" data-v="${k}" aria-pressed="${held === k}">${k}</button>`).join('')}</div>`);
+          <div class="tray" style="min-height:64px">${c.solution.map((_, i) => i + 1).filter(k => !v.includes(k)).map(k => `<button class="pick numtok" data-k="n${k}" data-act="num" data-v="${k}" aria-pressed="${held === k}">${k}</button>`).join('')}</div>`);
         App.bind(el, (act, x) => {
           if (done) return;
           x = +x;
@@ -112,10 +112,10 @@
     const draw = (s, o = {}) => svg(W * S + 60, H * S + 60, `<rect width="${W * S + 60}" height="${H * S + 60}" rx="22" fill="#f3ead8"/><g transform="translate(30 30)">${o.tint ? squares(s).map((q, i) => `<rect x="${q.x * S + 6}" y="${q.r * S + 6}" width="${q.k * S - 12}" height="${q.k * S - 12}" rx="10" fill="${['#ff8fae', '#7fd6ee', '#a6e06a', '#ffd95c', '#b98be0'][i]}" opacity="${q.k > 1 ? .45 : .75}"/>`).join('') : ''}${slots.map(a => {
       const on = s.has(a), r = +a[1], x = +a[2], hot = o.mark?.includes(a);
       if (!on && !o.live && !hot) return '';
-      return `<g transform="translate(${x * S} ${r * S})${a[0] === 'v' ? ' rotate(90)' : ''}" ${o.live ? `data-act="stick" data-v="${a}" role="button" tabindex="0" aria-label="${on ? 'Stick' : 'Gap'}, ${a[0] === 'h' ? 'across' : 'down'}, row ${r + 1}, column ${x + 1}"` : ''}><rect x="6" y="-19" width="88" height="38" fill="transparent"/>${hot ? `<rect x="2" y="-13" width="98" height="26" rx="13" fill="${on ? '#e02626' : '#2fa84f'}" opacity=".55"/>` : ''}${on ? stick : o.gaps ? '<path d="M16 0H84" stroke="#8f83b3" stroke-width="5" stroke-dasharray="9 8" stroke-linecap="round"/>' : ''}</g>`;
+      return `<g transform="translate(${x * S} ${r * S})${a[0] === 'v' ? ' rotate(90)' : ''}" ${o.live ? `data-act="stick" data-v="${a}" role="button" tabindex="0" aria-label="${on ? 'Stick' : 'Gap'}, ${a[0] === 'h' ? 'across' : 'down'}, row ${r + 1}, column ${x + 1}"` : ''}><rect x="6" y="-19" width="88" height="38" fill="transparent"/>${hot ? `<rect x="2" y="-13" width="98" height="26" rx="13" fill="${on ? '#e02626' : '#2fa84f'}" opacity=".55"/>` : ''}${on ? Art.piece(a, stick) : o.gaps ? '<path d="M16 0H84" stroke="#8f83b3" stroke-width="5" stroke-dasharray="9 8" stroke-linecap="round"/>' : ''}</g>`;
     }).join('')}</g>`);
     App.add({
-      ...c, logic: { play: () => c.k === minus.length && plus.length ? minus.flatMap((a, i) => [['stick', a], ['stick', plus[i]]]) : minus.map(a => ['stick', a]), verify: a => { a(good(end), c.id + ': answer is wrong'); a.equal(minus.length, c.k); a(!good(start)); } },
+      kind: 'sticks', ...c, logic: { play: () => c.k === minus.length && plus.length ? minus.flatMap((a, i) => [['stick', a], ['stick', plus[i]]]) : minus.map(a => ['stick', a]), verify: a => { a(good(end), c.id + ': answer is wrong'); a.equal(minus.length, c.k); a(!good(start)); } },
       picture: () => draw(start),
       mount(el, api) {
         let s = new Set(start), done = false;
@@ -152,11 +152,11 @@
     const places = c.nodes.map((_, i) => i).filter(i => !c.rocks?.includes(i)), won = p => c.every ? p.length === places.length && p[p.length - 1] === c.end : p.length === c.lines.length + 1;
     const draw = (p, o = {}) => svg(c.w, c.h, `<rect width="${c.w}" height="${c.h}" rx="22" fill="${c.every ? '#dff0c8' : '#fff'}"/>${c.back ? c.back() : ''}${c.every ? '' : c.lines.map(([a, b]) => `<path d="M${c.nodes[a]}L${c.nodes[b]}" stroke="#c9c1e0" stroke-width="12" stroke-linecap="round"/>`).join('')}
       <path d="${p.map((i, k) => (k ? 'L' : 'M') + c.nodes[i]).join('')}" fill="none" stroke="${c.ink}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-      ${places.map(i => `<g transform="translate(${c.nodes[i]})" ${o.live ? `data-act="node" data-v="${i}" role="button" tabindex="0" aria-label="${c.every ? 'Square' : 'Dot'} ${i + 1}${p.includes(i) ? ', visited' : ''}"` : ''}><circle r="${c.every ? 42 : 34}" fill="transparent"/>${c.every && i !== p[p.length - 1] ? (i === c.end ? c.prize : `<circle r="9" fill="${p.includes(i) ? c.ink : '#fff'}"/>`) : c.every ? at(0, 0, .75, c.hero) : `<circle r="20" fill="${i === p[p.length - 1] ? g('gold') : g('white')}" stroke="#2a1a4a" stroke-width="4"/>`}</g>`).join('')}`);
+      ${places.map(i => `<g transform="translate(${c.nodes[i]})" ${o.live ? `data-act="node" data-v="${i}" role="button" tabindex="0" aria-label="${c.every ? 'Square' : 'Dot'} ${i + 1}${p.includes(i) ? ', visited' : ''}"` : ''}><circle r="${c.every ? 42 : 34}" fill="transparent"/>${c.every && i !== p[p.length - 1] ? (i === c.end ? c.prize : `<circle r="9" fill="${p.includes(i) ? c.ink : '#fff'}"/>`) : c.every ? Art.piece('hero', at(0, 0, .75, c.hero)) : `<circle r="20" fill="${i === p[p.length - 1] ? g('gold') : g('white')}" stroke="#2a1a4a" stroke-width="4"/>`}</g>`).join('')}`);
     const first = c.every ? [c.begin] : [];
     const steps = c.steps.map(s => ({ text: s.text, pic: draw(c.solution.slice(0, s.upto)) }));
     App.add({
-      ...c, logic: { play: () => c.solution.slice(first.length).map(i => ['node', i]), verify: a => { let p = []; for (const i of c.solution) { a(ok(p, i), c.id + ': broken path'); p.push(i); } a(won(p), c.id + ': path does not finish'); } },
+      kind: 'trace', ...c, logic: { play: () => c.solution.slice(first.length).map(i => ['node', i]), verify: a => { let p = []; for (const i of c.solution) { a(ok(p, i), c.id + ': broken path'); p.push(i); } a(won(p), c.id + ': path does not finish'); } },
       picture: () => draw(first),
       mount(el, api) {
         let p = [...first], done = false;
@@ -182,15 +182,15 @@
   Kinds.weigh = c => {
     const open = l => l.flatMap(x => { const [id, k = 1] = x.split('*'); return Array(+k).fill(id); });
     const weight = l => open(l).reduce((t, id) => t + c.things[id].weight, 0);
-    const show = ([l, r], tilt = 0) => balance(open(l).map(id => c.things[id].pic), open(r).map(id => c.things[id].pic), tilt);
+    const show = ([l, r], tilt = 0, live) => balance(open(l).map(id => c.things[id].pic), open(r).map(id => c.things[id].pic), tilt, live);
     const one = c.things[c.unit], answer = weight(c.ask) / one.weight, many = k => `${k} ${k === 1 ? one.name : one.plural}`;
     App.add({
-      ...c, logic: { play: () => [...Array(answer).fill(['add']), ['test']], verify: a => { for (const [l, r] of [...c.facts, ...c.steps.map(s => s.show)]) a.equal(weight(l), weight(r), c.id + ': a scale should balance'); a(Number.isInteger(answer)); } },
+      kind: 'weigh', ...c, logic: { play: () => [...Array(answer).fill(['add']), ['test']], verify: a => { for (const [l, r] of [...c.facts, ...c.steps.map(s => s.show)]) a.equal(weight(l), weight(r), c.id + ': a scale should balance'); a(Number.isInteger(answer)); } },
       picture: () => svg(400, 250, show(c.facts[0])),
       mount(el, api) {
         let k = 0, tilt = null, done = false;
         const render = () => App.paint(el, `<div class="facts">${c.facts.map(f => `<div class="scene">${svg(400, 250, '<rect width="400" height="250" fill="#fff"/>' + show(f))}</div>`).join('')}</div><p class="note">${c.askText}</p>
-          <div class="scene mid">${svg(400, 250, `<rect width="400" height="250" fill="#fff4d6"/>${show([c.ask, k ? [c.unit + '*' + k] : []], tilt || 0)}${tilt === null ? text(200, 30, 20, '?') : ''}`)}</div><p class="note">${many(k)} on the scales</p>
+          <div class="scene mid">${svg(400, 250, `<rect width="400" height="250" fill="#fff4d6"/>${show([c.ask, k ? [c.unit + '*' + k] : []], tilt || 0, true)}${tilt === null ? text(200, 30, 20, '?') : ''}`)}</div><p class="note">${many(k)} on the scales</p>
           ${done ? '' : `<div class="row"><button class="btn plain" data-act="less" ${k ? '' : 'disabled'}>Take one off</button><button class="btn plain" data-act="add" ${k < 12 ? '' : 'disabled'}>Add one</button><button class="btn big" data-act="test" ${k ? '' : 'disabled'}>Let go!</button></div>`}`);
         App.bind(el, act => {
           if (done) return;
@@ -211,10 +211,10 @@
 
   // --- number machines. rule(n) is the secret; tests are numbers the machine won't take.
   Kinds.machine = c => {
-    const draw = (a = '?', b = '?') => svg(460, 220, `<path d="M20 170H120M340 170H440" stroke="#4a5068" stroke-width="16" stroke-linecap="round"/><rect x="110" y="40" width="240" height="160" rx="28" fill="${g(c.colour)}" stroke="#241536" stroke-opacity=".4" stroke-width="3"/><rect x="130" y="52" width="180" height="14" rx="7" fill="#fff" opacity=".5"/><circle cx="185" cy="112" r="24" fill="#fff"/><circle cx="275" cy="112" r="24" fill="#fff"/>${Art.eye(188, 114, 11)}${Art.eye(272, 114, 11)}<path d="M195 158Q230 182 265 158" stroke="#241536" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M230 40V16" stroke="#4a5068" stroke-width="7"/><circle cx="230" cy="13" r="11" fill="${g('red')}"/>${[[58, a], [402, b]].map(([x, t]) => `<circle cx="${x}" cy="128" r="34" fill="${g('gold')}" stroke="#a86a05" stroke-width="3"/>${text(x, 141, 36, t, '#3b2200')}`).join('')}`);
+    const draw = (a = '?', b = '?') => svg(460, 220, `<path d="M20 170H120M340 170H440" stroke="#4a5068" stroke-width="16" stroke-linecap="round"/><rect x="110" y="40" width="240" height="160" rx="28" fill="${g(c.colour)}" stroke="#241536" stroke-opacity=".4" stroke-width="3"/><rect x="130" y="52" width="180" height="14" rx="7" fill="#fff" opacity=".5"/><circle cx="185" cy="112" r="24" fill="#fff"/><circle cx="275" cy="112" r="24" fill="#fff"/>${Art.eye(188, 114, 11)}${Art.eye(272, 114, 11)}<path d="M195 158Q230 182 265 158" stroke="#241536" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M230 40V16" stroke="#4a5068" stroke-width="7"/><circle cx="230" cy="13" r="11" fill="${g('red')}"/>${[[58, a], [402, b]].map(([x, t]) => Art.piece(`${x}-${t}`, `<circle cx="${x}" cy="128" r="34" fill="${g('gold')}" stroke="#a86a05" stroke-width="3"/>${text(x, 141, 36, t, '#3b2200')}`)).join('')}`);
     const table = ns => `<ul class="sums">${ns.map(n => `<li>${n} → ${c.rule(n)}</li>`).join('')}</ul>`;
     App.add({
-      ...c, logic: { play: () => [['feed', 3], ['ready'], ...c.tests.map(n => ['type', n, c.rule(n)]), ['check']] }, picture: () => draw(),
+      kind: 'machine', ...c, logic: { play: () => [['feed', 3], ['ready'], ...c.tests.map(n => ['type', n, c.rule(n)]), ['check']] }, picture: () => draw(),
       rules: [{ pic: draw(5, '?'), text: 'Put in a number from 1 to 10. See what comes out!' }, { pic: svg(200, 120, text(100, 88, 80, '?', '#2a1a4a')), text: 'The machine always follows the same secret rule.' }, { pic: svg(200, 120, tick(100, 60, true, 2.3)), text: 'Think you know it? Work out three numbers by yourself.' }],
       mount(el, api) {
         let fed = [], last = null, quiz = false, done = false, typed = {}, wrong = [];

@@ -22,7 +22,7 @@
     let s = start;
     const steps = c.solution.map((act, i) => { s = step(s, act); return { text: c.notes[i], pic: row(s, pour(act)) }; });
     App.add({
-      ...c, logic: { start, moves, step, won: c.goal, best: c.solution.length, play: () => c.solution.map(a => [a]) }, picture: c.picture || (() => row(start)),
+      kind: 'pour', ...c, logic: { start, moves, step, won: c.goal, best: c.solution.length, play: () => c.solution.map(a => [a]) }, picture: c.picture || (() => row(start)),
       mount(el, api) {
         let s = start, past = [], done = false;
         el.innerHTML = `<div class="jugs" style="--n:${n}">${c.caps.map((cap, i) => `<div class="cell">${svg(220, H + 10, at(0, H - 290, 1, jug(cap, 0, U)))}<p class="ask" id="amt${i}"></p>${c.tap ? `<button class="btn" data-act="fill${i}">Fill</button>` : ''}
@@ -64,9 +64,9 @@
     const bridge = `<path d="M196 298H604V318H196Z" fill="${g('wood')}" stroke="#5a2f0f" stroke-width="3"/>${Array.from({ length: 10 }, (_, i) => `<path d="M${214 + i * 41} 298V318" stroke="#5a2f0f" stroke-width="3"/>`).join('')}<path d="M196 246Q400 290 604 246M214 298V250M586 298V250" stroke="#e6c391" stroke-width="6" fill="none"/>`;
     const torch = `<circle r="46" fill="url(#g-glow)"/><path d="M-5 0H5L3 34H-3Z" fill="${g('wood')}"/><path d="M0-26Q15-4 0 4Q-15-4 0-26Z" fill="${g('gold')}"/>`;
     const scene = (s, load, live, extra = '') => `${river(c.night)}${c.night ? bridge : ''}
-      ${c.night ? `<g class="glide" ${live ? 'id="torch"' : ''} ${mv([s.side ? 576 : 224, 210])}>${torch}</g>` : ''}
-      ${c.who.map(w => `<g class="glide" ${live ? `id="w-${w.id}" data-act="tap" data-v="${w.id}" role="button" tabindex="0"` : ''} ${mv(spot(w.id, s, load))}><rect x="-36" y="-44" width="72" height="90" fill="transparent"/>${at(0, 0, size * (w.size || 1), w.pic)}${w.mins ? `<circle cx="24" cy="30" r="15" fill="#fff" stroke="#2a1a4a" stroke-width="3"/>${text(24, 37, 20, w.mins)}` : ''}</g>`).join('')}
-      ${c.night ? '' : `<g class="glide" ${live ? 'id="hull"' : ''} ${mv([bx(s.side), 358])} pointer-events="none">${boat}</g>`}${extra}`;
+      ${c.night ? `<g class="glide" ${live ? 'id="torch"' : ''} ${mv([s.side ? 576 : 224, 210])}>${Art.piece('torch', torch)}</g>` : ''}
+      ${c.who.map(w => `<g class="glide" ${live ? `id="w-${w.id}" data-act="tap" data-v="${w.id}" role="button" tabindex="0"` : ''} ${mv(spot(w.id, s, load))}><g data-k="${w.id}"><rect x="-36" y="-44" width="72" height="90" fill="transparent"/>${at(0, 0, size * (w.size || 1), w.pic)}${w.mins ? `<circle cx="24" cy="30" r="15" fill="#fff" stroke="#2a1a4a" stroke-width="3"/>${text(24, 37, 20, w.mins)}` : ''}</g></g>`).join('')}
+      ${c.night ? '' : `<g class="glide" ${live ? 'id="hull"' : ''} ${mv([bx(s.side), 358])} pointer-events="none">${Art.piece('hull', boat)}</g>`}${extra}`;
     const still = (s, load = [], mark = '') => svg(800, 430, scene(s, load, false, mark), '', 'crop');
     const names = load => Kinds.listOf(load.map(k => who(k).name)), cap = t => t[0].toUpperCase() + t.slice(1);
     let s = start();
@@ -76,7 +76,7 @@
       return r;
     });
     App.add({
-      ...c, logic: { ids, start, go, wrong, cant, won, time: c.time, cap: c.cap, best: c.time || c.solution.length, play: () => c.solution.flatMap(l => [...l.map(k => ['tap', k]), ['row']]) },
+      kind: 'cross', ...c, logic: { ids, start, go, wrong, cant, won, time: c.time, cap: c.cap, best: c.time || c.solution.length, play: () => c.solution.flatMap(l => [...l.map(k => ['tap', k]), ['row']]) },
       picture: () => still(start()),
       mount(el, api) {
         let s = start(), load = [], past = [], busy = false, stuck = false, done = false;
@@ -126,12 +126,12 @@
     const xy = (p, i) => c.cars[i][0] ? [p[i] * S, c.cars[i][1] * S] : [c.cars[i][1] * S, p[i] * S];
     const car = (i, flat) => { const [h, , , n] = c.cars[i], L = n * S - 10, side = `<rect x="5" y="9" width="${L}" height="62" rx="18" fill="${g(COL[i])}" stroke="#241536" stroke-opacity=".5" stroke-width="2"/><rect x="${L * .28}" y="17" width="${L * .5}" height="46" rx="11" fill="#fff" opacity=".35"/><rect x="${L * .74}" y="17" width="14" height="46" rx="5" fill="#d9f2ff"/><rect x="${L * .2}" y="17" width="10" height="46" rx="4" fill="#d9f2ff"/><rect x="16" y="13" width="${L - 24}" height="7" rx="3.5" fill="#fff" opacity=".55"/><circle cx="${L - 2}" cy="20" r="5" fill="#fff6b0"/><circle cx="${L - 2}" cy="60" r="5" fill="#fff6b0"/>`; return h || flat ? side : `<g transform="translate(80 0) rotate(90)">${side}</g>`; };
     const scene = (p, live, mark) => `<rect width="540" height="492" rx="22" fill="#4a5068"/><rect x="10" y="10" width="484" height="472" rx="12" fill="#69708a"/><rect x="484" y="172" width="56" height="76" fill="#69708a"/><path d="M500 210H528M516 196 530 210 516 224" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(8 6)">${Array.from({ length: 36 }, (_, k) => `<rect x="${k % 6 * S + 5}" y="${(k / 6 | 0) * S + 5}" width="70" height="70" rx="10" fill="#7d849e"/>`).join('')}
-      ${c.cars.map((x, i) => { const [a, b] = xy(p, i), w = x[0] ? x[3] * S : S, h = x[0] ? S : x[3] * S; return `<g class="glide" ${live ? `id="car${i}" data-act="car" data-v="${i}" role="button" tabindex="0" aria-label="${NAME[i]} car"` : ''} style="transform:translate(${a}px,${b}px)"><rect class="halo" x="1" y="4" width="${w - 2}" height="${h - 8}" rx="22" fill="#ffe14d" opacity="${mark === i ? 1 : 0}"/>${car(i)}</g>`; }).join('')}</g>`;
+      ${c.cars.map((x, i) => { const [a, b] = xy(p, i), w = x[0] ? x[3] * S : S, h = x[0] ? S : x[3] * S; return `<g class="glide" ${live ? `id="car${i}" data-act="car" data-v="${i}" role="button" tabindex="0" aria-label="${NAME[i]} car"` : ''} style="transform:translate(${a}px,${b}px)"><g data-k="car${i}"><rect class="halo" x="1" y="4" width="${w - 2}" height="${h - 8}" rx="22" fill="#ffe14d" opacity="${mark === i ? 1 : 0}"/>${car(i)}</g></g>`; }).join('')}</g>`;
     const word = (i, d) => c.cars[i][0] ? (d < 0 ? 'left' : 'right') : d < 0 ? 'up' : 'down';
     let p = start;
     const steps = c.solution.map(([i, d], k) => { p = p.map((x, j) => j === i ? x + d : x); return { text: `${c.notes?.[k] || ''} Slide the <strong>${NAME[i]}</strong> car ${word(i, d)} ${Math.abs(d)}.`, pic: svg(540, 492, scene(p, false, i)) }; });
     App.add({
-      ...c, logic: { won, start, free, cars: c.cars, best: c.solution.length, play: () => c.solution.flatMap(([i, d]) => [['car', i], ...Array(Math.abs(d)).fill(['go', d < 0 ? -1 : 1])]) },
+      kind: 'cars', ...c, logic: { won, start, free, cars: c.cars, best: c.solution.length, play: () => c.solution.flatMap(([i, d]) => [['car', i], ...Array(Math.abs(d)).fill(['go', d < 0 ? -1 : 1])]) },
       picture: () => svg(540, 492, scene(start)),
       rules: [{ pic: svg(250, 90, at(5, 5, 1, car(0))), text: 'Get the red car out through the gap on the right.' }, { pic: svg(250, 90, arrow(125, 45, 1, 160) + arrow(125, 45, -1, 160)), text: 'Cars only go forwards and backwards. They can’t turn!' }, { pic: svg(500, 90, at(0, 5, 1, car(0, true)) + at(c.cars[0][3] * S + 10, 5, 1, car(1, true))), text: 'Cars can’t jump over or drive through each other.' }],
       mount(el, api) {
@@ -161,7 +161,7 @@
     let s = c.start;
     const steps = c.solution.map((v, i) => { s = c.apply(s, v); return { text: typeof c.notes === 'function' ? c.notes(v, i, s) : c.notes[i], pic: c.draw(s) }; });
     App.add({
-      ...c, logic: { start: c.start, won: c.goal, apply: c.apply, moves: c.moves, best: c.solution.length, play: () => c.solution.flatMap(v => (c.taps ? c.taps(v) : [v]).map(x => ['tap', x])) }, picture: c.picture || (() => c.draw(c.start)),
+      kind: c.id, ...c, logic: { start: c.start, won: c.goal, apply: c.apply, moves: c.moves, best: c.solution.length, play: () => c.solution.flatMap(v => (c.taps ? c.taps(v) : [v]).map(x => ['tap', x])) }, picture: c.picture || (() => c.draw(c.start)),
       mount(el, api) {
         let s = c.start, past = [], held = null, done = false;
         const render = () => App.paint(el, `<div class="scene mid">${c.draw(s, !done, held)}</div><p class="note">Moves: ${past.length}</p>${done ? '' : `<div class="row"><button class="btn plain" data-act="undo" ${past.length ? '' : 'disabled'}>Undo</button></div>`}`);
